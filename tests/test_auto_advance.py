@@ -150,6 +150,21 @@ class EndDetectionTest(unittest.TestCase):
         self.assertEqual(self._advances(self._linn(100000), self._to_zero(100000), 1), 0)
         self.assertEqual(self._advances(self._linn(100000), self._to_stopped(), 1), 0)
 
+    def test_position_reset_and_stopped_in_one_update_advances(self):
+        """Observed live 2026-11-29: the renderer reported elapsed 0 and
+        STOPPED together, so the position already read 0 and the end of the
+        track looked like a stop part-way through."""
+        a = adapter(duration=200000, elapsed=0)
+        change = DotMap({"state": "STOPPED", "uri": None, "elapsed": 0,
+                         "old": {"state": "PLAYING", "elapsed": 198000}})
+        self.assertEqual(self._advances(a, change, 1), 1)
+
+    def test_a_stop_part_way_through_in_one_update_does_not_advance(self):
+        a = adapter(duration=200000, elapsed=0)
+        change = DotMap({"state": "STOPPED", "uri": None, "elapsed": 0,
+                         "old": {"state": "PLAYING", "elapsed": 60000}})
+        self.assertEqual(self._advances(a, change, 1), 0)
+
 
 class AdvanceReportsPlayingTest(unittest.TestCase):
     """Observed live 2026-11-14: Linn reports STOPPED while switching to the

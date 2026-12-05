@@ -427,7 +427,7 @@ class PlexDlnaAdapter(object):
                 return True
         elif not changed.uri and changed.old.state == "PLAYING" and changed.state == "STOPPED" \
                 and self.state.current_track_duration > 0 \
-                and self._reached_end(self.state.elapsed, self.state.current_track_duration):
+                and self._reached_end(self._furthest_position(changed), self.state.current_track_duration):
             self.no_notice = True
             print(f"auto next transitioning {changed.old.state} {changed.state}")
             claim_advance()
@@ -436,6 +436,16 @@ class PlexDlnaAdapter(object):
             self.no_notice = False
             return True
         return False
+
+    def _furthest_position(self, changed):
+        """The furthest position known around a change.
+
+        A renderer can reset the position to 0 in the same update as STOPPED,
+        or report the real position only after a 0, so neither the old nor the
+        new value alone is the last real position.
+        """
+        old = changed.old.elapsed if "elapsed" in changed.old else None
+        return max(old or 0, self.state.elapsed or 0)
 
     def _reached_end(self, last_elapsed, duration):
         """Whether playback, last seen at last_elapsed, should have got to the end.
